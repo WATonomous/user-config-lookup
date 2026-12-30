@@ -8,6 +8,7 @@ services:
     environment:
       DIRECTORY_PATH: "/data"
       DIRECTORY_FILE_PATH: "/data/user_directory.json"
+      AFFILIATION_DIRECTORY_FILE_PATH: "/data/affiliation_directory.json"
       SECRETS_PATH: "/run/secrets/env-file"
     secrets:
       - env-file

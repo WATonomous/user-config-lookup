@@ -34,6 +34,34 @@ def generate_email_map() -> "Union[dict[str, dict], None]":
     return email_map
 
 
+def generate_affiliation_email_map() -> "dict[str, dict[str, dict]]":
+    """
+    Returns a map of lowercased contact emails to the affiliations
+    they are a contact for, keyed by affiliation slug.
+    """
+    email_map = {}
+    for slug, affiliation in load_affiliation_directory().items():
+        for contact_email in affiliation["contact_emails"]:
+            email_map.setdefault(contact_email.lower(), {})[slug] = affiliation
+
+    logger.info(f"affiliation email map size: {len(email_map)}")
+    return email_map
+
+
+def load_affiliation_directory() -> "dict[str, dict]":
+    """
+    Returns a map of affiliation slugs (file names without the extension)
+    to affiliation configs. Empty if there is no affiliation data, so that
+    user edit links work without it.
+    """
+    path = os.getenv("AFFILIATION_DIRECTORY_FILE_PATH")
+    if path is None or not os.path.exists(path):
+        logger.warning(f"No affiliation data found! Path: {path}")
+        return {}
+    with open(path) as f:
+        return json.load(f)
+
+
 def load_user_directory():
     path = os.getenv("DIRECTORY_FILE_PATH")
     if path is None:
