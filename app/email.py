@@ -3,7 +3,9 @@ import json
 import os
 import aiosmtplib
 import base64
+from datetime import date, timedelta
 from email.message import EmailMessage
+from html import escape
 
 
 logger = logging.getLogger('app-logger')
@@ -34,6 +36,27 @@ def generate_user_message(user_config: dict) -> str:
     )
 
 
+def generate_affiliation_edit_link(slug: str, affiliation: dict) -> str:
+    base_url = "https://cloud.watonomous.ca/docs/registered-affiliations"
+    expires_at = (date.today() + timedelta(days=7)).isoformat()
+    query = f"slug={slug}&initialformdatab64={encode_form_data(affiliation)}&expires-at={expires_at}"
+    return f"{base_url}?{query}#registering-a-group"
+
+
+def generate_affiliation_message(affiliations: "dict[str, dict]") -> str:
+    links = []
+    for slug, affiliation in affiliations.items():
+        edit_link = escape(generate_affiliation_edit_link(slug, affiliation))
+        name = escape(affiliation["name"])
+        links.append(f"<a href=\"{edit_link}\">{name}</a>")
+
+    return (
+        f"Hello,<br><br>"
+        f"Greetings from WATcloud! Your WATcloud affiliation config edit links are ready for you:<br>"
+        f"{'<br>'.join(links)}"
+    )
+
+
 def generate_email_content(message_html: str) -> str:
     email_body = (
         f"<html>"
@@ -53,6 +76,10 @@ def generate_email_content(message_html: str) -> str:
 
 async def send_user_email(user_config: dict, email_address: str) -> None:
     await send_email(email_address, "WATcloud User Config Edit Link", generate_user_message(user_config))
+
+
+async def send_affiliation_email(affiliations: "dict[str, dict]", email_address: str) -> None:
+    await send_email(email_address, "WATcloud Affiliation Config Edit Links", generate_affiliation_message(affiliations))
 
 
 async def send_email(email_address: str, subject: str, message_html: str) -> None:
